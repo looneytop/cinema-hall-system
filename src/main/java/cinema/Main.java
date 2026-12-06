@@ -41,5 +41,6 @@ public class Main {
 
         service.printHall();
 
+        System.out.println(service.getStats());
     }
 }

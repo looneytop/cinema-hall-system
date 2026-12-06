@@ -13,6 +13,7 @@ public class BookingService {
     private final Duration holdTimeOut;
     private final Map<Long, Booking> bookings = new HashMap<>();
     private long nextBookingId = 1;
+    private final BookingStats stats = new BookingStats();
 
     public BookingService(CinemaHall hall, Duration holdTimeOut) {
         if (hall == null || holdTimeOut == null || !holdTimeOut.isPositive()) {
@@ -49,7 +50,9 @@ public class BookingService {
                 if (existing.isExpired(now)) {
                     existing.markExpired();
                     hall.release(existing);
+                    stats.recordExpiredBooking();
                 } else {
+                    stats.recordFailedReservation();
                     return Optional.empty();
                 }
             }
@@ -59,6 +62,7 @@ public class BookingService {
                 now.plus(holdTimeOut));
         hall.occupy(newBooking);
         bookings.put(newBooking.getId(), newBooking);
+        stats.recordSuccessfulReservation();
 
         return Optional.of(newBooking);
     }
@@ -66,20 +70,29 @@ public class BookingService {
     public boolean confirmPayment(long bookingId) {
         Booking booking = bookings.get(bookingId);
         if (booking == null || booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
+            stats.recordFailedPayment();
             return false;
         }
         if (booking.isExpired(Instant.now())) {
             booking.markExpired();
             hall.release(booking);
+            stats.recordExpiredBooking();
+            stats.recordFailedPayment();
             return false;
         }
 
         booking.markPaid();
+        stats.recordSuccessfulPayment();
         return true;
     }
 
-    void printHall() {
+    public void printHall() {
         hall.print();
     }
+
+    public BookingStats getStats() {
+        return stats;
+    }
+
 
 }
