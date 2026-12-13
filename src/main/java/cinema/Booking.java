@@ -8,7 +8,7 @@ public class Booking {
     private final long userId;
     private final List<Seat> seats;
     private final Instant expiresAt;
-    private BookingStatus status = BookingStatus.PENDING_PAYMENT;
+    private volatile BookingStatus status = BookingStatus.PENDING_PAYMENT;
 
     public Booking(long id, long userId, List<Seat> seats, Instant expiresAt) {
         this.id = id;
@@ -17,13 +17,13 @@ public class Booking {
         this.expiresAt = expiresAt;
     }
 
-    public void markExpired() {
+    void markExpired() {
         if (status != BookingStatus.PENDING_PAYMENT) {
             throw new IllegalStateException("Invalid BookingStatus");
         }
         status = BookingStatus.EXPIRED;
     }
-    public void markPaid() {
+    void markPaid() {
         if (status != BookingStatus.PENDING_PAYMENT) {
             throw new IllegalStateException("Invalid BookingStatus");
         }
@@ -51,6 +51,6 @@ public class Booking {
     }
 
     public boolean isExpired(Instant now) {
-        return status == BookingStatus.PENDING_PAYMENT && now.isAfter(expiresAt);
+        return status == BookingStatus.PENDING_PAYMENT && !now.isBefore(expiresAt);
     }
 }
